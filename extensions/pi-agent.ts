@@ -8,6 +8,7 @@
  * /agent context                              → show context window usage
  * /agent template name                        → save prompt template
  * /agent templates                            → list saved templates
+ * /agent-strip <text>                         → strip internal AI metadata tags
  *
  * Mario: the extension API IS the agent framework. Carmack: measure everything.
  * Kelsey: "If you can't observe it, you can't improve it."
@@ -240,6 +241,54 @@ export default function piAgent(pi: ExtensionAPI) {
           ].join("\n"), "info");
         }
       }
+    },
+  });
+
+  // ── Strip internal metadata tags (openCC-inspired) ──────────────────────
+  const HIDDEN_TAGS = ["commit_analysis", "context", "function_analysis", "reasoning",
+    "confidence", "evidence", "internal_notes", "scratchpad", "thinking", "reflection"];
+
+  function stripMetadata(text: string): { cleaned: string; stripped: string[] } {
+    const stripped: string[] = [];
+    let cleaned = text;
+    for (const tag of HIDDEN_TAGS) {
+      const regex = new RegExp(`<${tag}>[\\s\\S]*?</${tag}>`, "gi");
+      const matches = cleaned.match(regex);
+      if (matches) {
+        stripped.push(`${tag} (${matches.length}×)`);
+        cleaned = cleaned.replace(regex, "").trim();
+      }
+    }
+    // Collapse multiple blank lines
+    cleaned = cleaned.replace(/\n{3,}/g, "\n\n");
+    return { cleaned, stripped };
+  }
+
+  pi.registerCommand("agent-strip", {
+    description: "Strip internal AI metadata tags from text. Usage: /agent-strip <text>",
+    parameters: Type.Object({ args: Type.String() }),
+    execute: async (params, ctx) => {
+      const { cleaned, stripped } = stripMetadata(params.args);
+      if (stripped.length === 0) {
+        ctx.ui.notify("No metadata tags found — text is clean.", "info");
+      } else {
+        ctx.ui.notify([
+          `${B}Stripped ${stripped.length} tag type(s):${RST} ${stripped.join(", ")}`,
+          "",
+          cleaned.slice(0, 500) + (cleaned.length > 500 ? "…" : ""),
+        ].join("\n"), "info");
+      }
+    },
+  });
+
+  pi.registerTool("strip_metadata", {
+    description: "Strip internal AI metadata tags (<reasoning>, <confidence>, <thinking>, etc.) from text. Returns cleaned text.",
+    parameters: Type.Object({
+      text: Type.String({ description: "Text containing AI metadata tags to strip" }),
+    }),
+    execute: async (params) => {
+      const { cleaned, stripped } = stripMetadata(params.text);
+      return { cleaned, strippedTags: stripped, originalLength: params.text.length, cleanedLength: cleaned.length };
     },
   });
 
