@@ -69,7 +69,7 @@ export default function piAgent(pi: ExtensionAPI) {
   // /agent command
   pi.registerCommand("agent", {
     description: "Agentic engineering toolkit. /agent [tokens|cost|models|templates|context|eval|template]",
-    execute: async (ctx, args) => {
+    handler: async (args, ctx) => {
       const parts = args.trim().split(/\s+/);
       const sub = parts[0]?.toLowerCase() || "help";
 
@@ -281,7 +281,7 @@ export default function piAgent(pi: ExtensionAPI) {
     },
   });
 
-  pi.registerTool("strip_metadata", {
+  pi.registerTool({ name: "strip_metadata",
     description: "Strip internal AI metadata tags (<reasoning>, <confidence>, <thinking>, etc.) from text. Returns cleaned text.",
     parameters: Type.Object({
       text: Type.String({ description: "Text containing AI metadata tags to strip" }),
@@ -293,7 +293,7 @@ export default function piAgent(pi: ExtensionAPI) {
   });
 
   // LLM tool: token estimation
-  pi.registerTool("estimate_tokens", {
+  pi.registerTool({ name: "estimate_tokens",
     description: "Estimate token count and cost for a text string",
     parameters: Type.Object({
       text: Type.String({ description: "Text to estimate tokens for" }),

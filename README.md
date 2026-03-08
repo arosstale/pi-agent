@@ -1,11 +1,15 @@
-# pi-agent
+# @artale/pi-agent
 
-Agentic engineering toolkit. Token estimation, cost, patterns, templates. A pi-coding-agent extension.
+Agentic engineering toolkit for pi. Token estimation, metadata stripping, cost analysis.
 
 ## Install
-
 ```bash
-npm i -g @artale/pi-agent
+npm install -g @artale/pi-agent
 ```
 
-Add to `~/.pi/agent/settings.json` packages array: `"npm:@artale/pi-agent"`
+## Tools
+- **estimate_tokens** — Estimate token count and cost for text
+- **strip_metadata** — Remove AI metadata tags from text
+
+## Commands
+- `/agent` — Agentic engineering utilities
