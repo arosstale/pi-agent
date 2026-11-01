@@ -1,6 +1,7 @@
 {
   "name": "@artale/pi-agent",
   "version": "1.2.0",
+  "type": "module",
   "description": "Agentic engineering toolkit. Token estimation, cost, patterns, templates.",
   "keywords": [
     "pi-package",
@@ -15,19 +16,43 @@
   "author": "artale",
   "repository": {
     "type": "git",
-    "url": "https://github.com/artale93/pi-agent.git"
+    "url": "git+https://gitlab.com/artale93/gh-repo.git",
+    "directory": "packages/pi-agent"
   },
   "extensions": [
     "extensions/pi-agent.ts"
   ],
+  "scripts": {
+    "test": "vitest run",
+    "build": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.1",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.10"
+  },
   "pi": {
-    "commands": [
-      "agent",
-      "agent-strip"
-    ],
-    "tools": [
-      "estimate_tokens",
-      "strip_metadata"
+    "extensions": [
+      "./extensions/pi-agent.ts"
     ]
+  },
+  "homepage": "https://gitlab.com/artale93/gh-repo/-/tree/master/packages/pi-agent",
+  "bugs": {
+    "url": "https://gitlab.com/artale93/gh-repo/-/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": ">=1.0.0"
+  },
+  "files": [
+    "README.md",
+    "extensions/**/*",
+    "src/**/*",
+    "policy/**/*"
+  ],
+  "dependencies": {
+    "@sinclair/typebox": "^0.34.0"
   }
 }

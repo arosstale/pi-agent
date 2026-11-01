@@ -14,7 +14,7 @@
  * Kelsey: "If you can't observe it, you can't improve it."
  * Peter (steipete): batch parallel, triage at scale, structured JSON reports.
  */
-import type { ExtensionAPI } from "@mariozechner/pi-coding-agent";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "@sinclair/typebox";
 import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -26,18 +26,18 @@ const RST = "\x1b[0m", B = "\x1b[1m", D = "\x1b[2m";
 const GREEN = "\x1b[32m", RED = "\x1b[31m", YELLOW = "\x1b[33m", CYAN = "\x1b[36m", MAGENTA = "\x1b[35m";
 
 // Token estimation: ~4 chars per token for English text (GPT-like)
-function estimateTokens(text: string): number {
+export function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
 }
 
-function formatTokens(n: number): string {
-  if (n > 1000000) return `${(n / 1000000).toFixed(1)}M`;
-  if (n > 1000) return `${(n / 1000).toFixed(1)}K`;
+export function formatTokens(n: number): string {
+  if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`;
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
   return String(n);
 }
 
 // Cost estimation per 1M tokens (approximate, mid-2025 pricing)
-const MODEL_COSTS: Record<string, { input: number; output: number }> = {
+export const MODEL_COSTS: Record<string, { input: number; output: number }> = {
   "claude-sonnet": { input: 3, output: 15 },
   "claude-haiku": { input: 0.25, output: 1.25 },
   "claude-opus": { input: 15, output: 75 },
@@ -63,6 +63,26 @@ function loadTemplates(): Template[] {
 function saveTemplate(t: Template) {
   mkdirSync(TEMPLATES_DIR, { recursive: true });
   writeFileSync(join(TEMPLATES_DIR, `${t.name}.json`), JSON.stringify(t, null, 2));
+}
+
+// ── Strip internal metadata tags (openCC-inspired) ──────────────────────
+export const HIDDEN_TAGS = ["commit_analysis", "context", "function_analysis", "reasoning",
+  "confidence", "evidence", "internal_notes", "scratchpad", "thinking", "reflection"];
+
+export function stripMetadata(text: string): { cleaned: string; stripped: string[] } {
+  const stripped: string[] = [];
+  let cleaned = text;
+  for (const tag of HIDDEN_TAGS) {
+    const regex = new RegExp(`<${tag}>[\\s\\S]*?</${tag}>`, "gi");
+    const matches = cleaned.match(regex);
+    if (matches) {
+      stripped.push(`${tag} (${matches.length}×)`);
+      cleaned = cleaned.replace(regex, "").trim();
+    }
+  }
+  // Collapse multiple blank lines
+  cleaned = cleaned.replace(/\n{3,}/g, "\n\n");
+  return { cleaned, stripped };
 }
 
 export default function piAgent(pi: ExtensionAPI) {
@@ -244,31 +264,11 @@ export default function piAgent(pi: ExtensionAPI) {
     },
   });
 
-  // ── Strip internal metadata tags (openCC-inspired) ──────────────────────
-  const HIDDEN_TAGS = ["commit_analysis", "context", "function_analysis", "reasoning",
-    "confidence", "evidence", "internal_notes", "scratchpad", "thinking", "reflection"];
-
-  function stripMetadata(text: string): { cleaned: string; stripped: string[] } {
-    const stripped: string[] = [];
-    let cleaned = text;
-    for (const tag of HIDDEN_TAGS) {
-      const regex = new RegExp(`<${tag}>[\\s\\S]*?</${tag}>`, "gi");
-      const matches = cleaned.match(regex);
-      if (matches) {
-        stripped.push(`${tag} (${matches.length}×)`);
-        cleaned = cleaned.replace(regex, "").trim();
-      }
-    }
-    // Collapse multiple blank lines
-    cleaned = cleaned.replace(/\n{3,}/g, "\n\n");
-    return { cleaned, stripped };
-  }
 
   pi.registerCommand("agent-strip", {
     description: "Strip internal AI metadata tags from text. Usage: /agent-strip <text>",
-    parameters: Type.Object({ args: Type.String() }),
-    execute: async (params, ctx) => {
-      const { cleaned, stripped } = stripMetadata(params.args);
+    handler: async (args: string, ctx) => {
+      const { cleaned, stripped } = stripMetadata(args);
       if (stripped.length === 0) {
         ctx.ui.notify("No metadata tags found — text is clean.", "info");
       } else {
@@ -286,7 +286,7 @@ export default function piAgent(pi: ExtensionAPI) {
     parameters: Type.Object({
       text: Type.String({ description: "Text containing AI metadata tags to strip" }),
     }),
-    execute: async (params) => {
+    execute: async (_toolCallId, params) => {
       const { cleaned, stripped } = stripMetadata(params.text);
       return { cleaned, strippedTags: stripped, originalLength: params.text.length, cleanedLength: cleaned.length };
     },
@@ -299,7 +299,7 @@ export default function piAgent(pi: ExtensionAPI) {
       text: Type.String({ description: "Text to estimate tokens for" }),
       model: Type.Optional(Type.String({ description: "Model name for cost estimate (default: claude-sonnet)" })),
     }),
-    execute: async (params) => {
+    execute: async (_toolCallId, params) => {
       const tokens = estimateTokens(params.text);
       const model = params.model || "claude-sonnet";
       const costs = MODEL_COSTS[model] || MODEL_COSTS["claude-sonnet"];
