@@ -2,7 +2,7 @@
   "name": "@artale/pi-agent",
   "version": "1.2.0",
   "type": "module",
-  "description": "Agentic engineering toolkit. Token estimation, cost, patterns, templates.",
+  "description": "Mario: the extension API IS the agent framework. Carmack: measure everything.",
   "keywords": [
     "pi-package",
     "pi-extension",
