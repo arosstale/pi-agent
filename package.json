@@ -1,6 +1,6 @@
 {
   "name": "@artale/pi-agent",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "type": "module",
   "description": "Mario: the extension API IS the agent framework. Carmack: measure everything.",
   "keywords": [
@@ -16,8 +16,7 @@
   "author": "artale",
   "repository": {
     "type": "git",
-    "url": "git+https://gitlab.com/artale93/gh-repo.git",
-    "directory": "packages/pi-agent"
+    "url": "git+https://github.com/arosstale/pi-agent.git"
   },
   "extensions": [
     "extensions/pi-agent.ts"
@@ -36,9 +35,9 @@
       "./extensions/pi-agent.ts"
     ]
   },
-  "homepage": "https://gitlab.com/artale93/gh-repo/-/tree/master/packages/pi-agent",
+  "homepage": "https://github.com/arosstale/pi-agent#readme",
   "bugs": {
-    "url": "https://gitlab.com/artale93/gh-repo/-/issues"
+    "url": "https://github.com/arosstale/pi-agent/issues"
   },
   "publishConfig": {
     "access": "public"
